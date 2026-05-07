@@ -152,18 +152,18 @@ async fn test_lock_heartbeat() {
 }
 
 // =========================================================================
-// Environment-scoped session naming
+// Workspace-scoped session naming
 // =========================================================================
 
 #[tokio::test]
 #[ignore]
-async fn test_environment_scoped_sessions() {
+async fn test_workspace_scoped_sessions() {
     let handle = connect().await;
-    let prefix = "e2e-env-test";
+    let prefix = "e2e-workspace-test";
 
     cleanup(&handle, prefix).await;
 
-    // Create sessions with environment-scoped names (must contain "--shellkeep-" for filter)
+    // Create sessions with workspace-scoped names (must contain "--shellkeep-" for filter)
     let session1 = format!("{prefix}--Default--shellkeep-001");
     let session2 = format!("{prefix}--Staging--shellkeep-002");
 
@@ -185,7 +185,7 @@ async fn test_environment_scoped_sessions() {
         "missing session2 in {all:?}"
     );
 
-    // Filter by environment prefix
+    // Filter by workspace prefix
     let default_sessions: Vec<_> = all.iter().filter(|s| s.contains("--Default--")).collect();
     let staging_sessions: Vec<_> = all.iter().filter(|s| s.contains("--Staging--")).collect();
     assert_eq!(default_sessions.len(), 1);

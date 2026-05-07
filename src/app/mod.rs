@@ -112,7 +112,7 @@ pub(crate) struct HiddenWindow {
     pub(crate) server_window_id: String,
     pub(crate) name: String,
     pub(crate) server_uuid: Option<String>,
-    pub(crate) workspace_env: Option<String>,
+    pub(crate) workspace_name: Option<String>,
     pub(crate) tabs: Vec<HiddenTab>,
 }
 
@@ -146,7 +146,7 @@ pub(crate) struct AppWindow {
     /// User-visible window name (e.g. "user@host - Window 1")
     pub(crate) name: String,
     /// Which workspace this window shows (None for control window)
-    pub(crate) workspace_env: Option<String>,
+    pub(crate) workspace_name: Option<String>,
     /// Which saved server this window is connected to (None for control window)
     pub(crate) server_uuid: Option<String>,
     /// Whether the welcome screen is shown in this window
@@ -175,7 +175,7 @@ impl AppWindow {
             active_tab: 0,
             title: "shellkeep".to_string(),
             name: String::new(),
-            workspace_env: None,
+            workspace_name: None,
             server_uuid: None,
             show_welcome: false,
             renaming_tab: None,
@@ -200,7 +200,7 @@ impl AppWindow {
             active_tab: 0,
             title: "shellkeep".to_string(),
             name: "shellkeep".to_string(),
-            workspace_env: None,
+            workspace_name: None,
             server_uuid: None,
             show_welcome: true,
             renaming_tab: None,
@@ -608,10 +608,14 @@ impl ShellKeep {
 
     /// Find the active workspace for a server + workspace name.
     #[allow(dead_code)]
-    pub(crate) fn find_workspace(&self, server_uuid: &str, env: &str) -> Option<&ActiveWorkspace> {
+    pub(crate) fn find_workspace(
+        &self,
+        server_uuid: &str,
+        workspace: &str,
+    ) -> Option<&ActiveWorkspace> {
         self.active_workspaces
             .iter()
-            .find(|w| w.server_uuid == server_uuid && w.workspace_name == env)
+            .find(|w| w.server_uuid == server_uuid && w.workspace_name == workspace)
     }
 
     /// Find the active workspace for a server + workspace name (mutable).
@@ -619,11 +623,11 @@ impl ShellKeep {
     pub(crate) fn find_workspace_mut(
         &mut self,
         server_uuid: &str,
-        env: &str,
+        workspace: &str,
     ) -> Option<&mut ActiveWorkspace> {
         self.active_workspaces
             .iter_mut()
-            .find(|w| w.server_uuid == server_uuid && w.workspace_name == env)
+            .find(|w| w.server_uuid == server_uuid && w.workspace_name == workspace)
     }
 
     /// Get the workspace for the currently focused window.
@@ -632,8 +636,8 @@ impl ShellKeep {
         let win_id = self.focused_window?;
         let win = self.windows.get(&win_id)?;
         let server_uuid = win.server_uuid.as_ref()?;
-        let env = win.workspace_env.as_ref()?;
-        self.find_workspace(server_uuid, env)
+        let workspace = win.workspace_name.as_ref()?;
+        self.find_workspace(server_uuid, workspace)
     }
 
     /// Get a state syncer for a connection key.
@@ -673,11 +677,11 @@ impl ShellKeep {
 
     /// Count active (connected) sessions for a workspace.
     #[allow(dead_code)]
-    pub(crate) fn workspace_session_count(&self, _server_uuid: &str, env: &str) -> usize {
+    pub(crate) fn workspace_session_count(&self, _server_uuid: &str, workspace: &str) -> usize {
         // Count from cached shared state (server's view of sessions per workspace)
-        // rather than from windows (which may not have workspace_env set correctly).
+        // rather than from windows (which may not have workspace set correctly).
         if let Some(ref state) = self.cached_shared_state
-            && let Some(ws) = state.workspaces.get(env)
+            && let Some(ws) = state.workspaces.get(workspace)
         {
             return ws.tabs.len();
         }
@@ -718,7 +722,7 @@ impl ShellKeep {
                 server_window_id: hw.server_window_id.clone(),
                 name: hw.name.clone(),
                 server_uuid: None,
-                workspace_env: hw.workspace.clone(),
+                workspace_name: hw.workspace.clone(),
                 tabs: hw
                     .tabs
                     .iter()
@@ -1236,11 +1240,11 @@ impl ShellKeep {
         let mut shared = SharedState::new();
         shared.last_modified_by = self.client_id.clone();
         let mut pos = 0usize;
-        let mut env_tabs: Vec<TabState> = Vec::new();
+        let mut workspace_tabs: Vec<TabState> = Vec::new();
         for win_id in &self.window_order {
             if let Some(win) = self.windows.get(win_id) {
                 for tab in &win.tabs {
-                    env_tabs.push(TabState {
+                    workspace_tabs.push(TabState {
                         session_uuid: tab.session_uuid.clone(),
                         tmux_session_name: tab.tmux_session.clone(),
                         title: tab.label.clone(),
@@ -1264,7 +1268,7 @@ impl ShellKeep {
             Workspace {
                 name: self.current_workspace.clone(),
                 uuid: ws_uuid,
-                tabs: env_tabs,
+                tabs: workspace_tabs,
                 updated_at: String::new(),
             },
         );
@@ -1284,7 +1288,7 @@ impl ShellKeep {
             .map(|hw| HiddenWindowState {
                 server_window_id: hw.server_window_id.clone(),
                 name: hw.name.clone(),
-                workspace: hw.workspace_env.clone(),
+                workspace: hw.workspace_name.clone(),
                 tabs: hw
                     .tabs
                     .iter()

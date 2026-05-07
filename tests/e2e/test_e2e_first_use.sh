@@ -7,7 +7,7 @@
 # Tests the first-connection flow:
 #   - SSH connection to a fresh server (no prior shellkeep state)
 #   - State directory creation (~/.shellkeep/)
-#   - Default environment creation ("Default")
+#   - Default workspace creation ("Default")
 #   - tmux session creation (new tabs)
 #   - Session renaming
 #   - Tab close (session persists on server)
@@ -66,23 +66,23 @@ else
   e2e_fail "tmux version < 3.0 ($tmux_version)"
 fi
 
-# ---- Test: Create Default environment (FR-ENV-05) ------------------------- #
+# ---- Test: Create Default workspace (FR-ENV-05) ------------------------- #
 
-e2e_section "Default environment creation (FR-ENV-05)"
+e2e_section "Default workspace creation (FR-ENV-05)"
 
-# Simulate shellkeep creating the default "Default" environment by writing
+# Simulate shellkeep creating the default "Default" workspace by writing
 # an initial state file (this is what the app does on first connection).
 INITIAL_STATE=$(cat <<EOF
 {
   "schema_version": 1,
   "last_modified": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
   "client_id": "$CLIENT_ID",
-  "environments": {
+  "workspaces": {
     "$ENV_NAME": {
       "windows": []
     }
   },
-  "last_environment": "$ENV_NAME"
+  "last_workspace": "$ENV_NAME"
 }
 EOF
 )
@@ -93,7 +93,7 @@ assert_ok "State file created" e2e_state_exists "$CLIENT_ID"
 # Verify the state is valid JSON.
 state_content=$(e2e_read_state "$CLIENT_ID")
 assert_contains "State has schema_version" "$state_content" '"schema_version"'
-assert_contains "State has Default environment" "$state_content" '"Default"'
+assert_contains "State has Default workspace" "$state_content" '"Default"'
 assert_contains "State has client_id" "$state_content" "\"$CLIENT_ID\""
 
 # ---- Test: Acquire lock (FR-LOCK-02) ------------------------------------- #
@@ -164,7 +164,7 @@ UPDATED_STATE=$(cat <<EOF
   "schema_version": 1,
   "last_modified": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
   "client_id": "$CLIENT_ID",
-  "environments": {
+  "workspaces": {
     "$ENV_NAME": {
       "windows": [
         {
@@ -196,7 +196,7 @@ UPDATED_STATE=$(cat <<EOF
       ]
     }
   },
-  "last_environment": "$ENV_NAME"
+  "last_workspace": "$ENV_NAME"
 }
 EOF
 )

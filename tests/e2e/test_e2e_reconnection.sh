@@ -98,7 +98,7 @@ STATE_JSON=$(cat <<EOF
   "schema_version": 1,
   "last_modified": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
   "client_id": "$CLIENT_ID",
-  "environments": {
+  "workspaces": {
     "$ENV_NAME": {
       "windows": [
         {
@@ -114,7 +114,7 @@ $tabs_json
       ]
     }
   },
-  "last_environment": "$ENV_NAME"
+  "last_workspace": "$ENV_NAME"
 }
 EOF
 )

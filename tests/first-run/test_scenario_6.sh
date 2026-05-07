@@ -12,20 +12,20 @@
 #   - known_hosts: Populated (host key already known)
 #
 # Expected result:
-#   Auth ok -> no TOFU -> environment restored
+#   Auth ok -> no TOFU -> workspace restored
 #
 # Connection flow tested:
 #   1. Host key verification passes immediately (SK_HOST_KEY_OK)
 #   2. Authentication via agent succeeds
 #   3. tmux detected >= 3.0
 #   4. State file found on server -> load existing state
-#   5. Existing environment restored (no "Default" creation dialog)
+#   5. Existing workspace restored (no "Default" creation dialog)
 #   6. Existing tmux sessions are reconciled
 #   7. Tab restore works
 #
 # MANUAL VERIFICATION REQUIRED:
 #   - No TOFU dialog appears (host already known)
-#   - Environment is restored without selection dialog (single env)
+#   - Workspace is restored without selection dialog (single workspace)
 #   - Tabs appear with correct names from saved state
 #   - Dead sessions show scrollback recovery
 
@@ -85,7 +85,7 @@ fr_ssh_cmd_nocheck "cat > '$FR_REMOTE_STATE_DIR/${CLIENT_ID}.json' << 'STATEEOF'
   \"schema_version\": 1,
   \"last_modified\": \"2026-03-25T10:00:00Z\",
   \"client_id\": \"$CLIENT_ID\",
-  \"environments\": {
+  \"workspaces\": {
     \"$ENV_NAME\": {
       \"windows\": [
         {
@@ -117,7 +117,7 @@ fr_ssh_cmd_nocheck "cat > '$FR_REMOTE_STATE_DIR/${CLIENT_ID}.json' << 'STATEEOF'
       ]
     }
   },
-  \"last_environment\": \"$ENV_NAME\"
+  \"last_workspace\": \"$ENV_NAME\"
 }
 STATEEOF"
 
@@ -198,7 +198,7 @@ fr_section "Phase 4: State file loaded (FR-STATE-06)"
 
 state_content=$(fr_ssh_cmd_nocheck "cat '$FR_REMOTE_STATE_DIR/${CLIENT_ID}.json'")
 assert_contains "State has correct client_id" "$state_content" "\"$CLIENT_ID\""
-assert_contains "State has MyProject environment" "$state_content" "\"$ENV_NAME\""
+assert_contains "State has MyProject workspace" "$state_content" "\"$ENV_NAME\""
 assert_contains "State has session 1 UUID" "$state_content" "$UUID_1"
 assert_contains "State has session 2 UUID" "$state_content" "$UUID_2"
 assert_contains "State has window geometry" "$state_content" '"width": 1280'
@@ -244,15 +244,15 @@ sleep 0.5
 output1_new=$(fr_ssh_cmd_nocheck "tmux capture-pane -t '$SESSION_1' -p" || true)
 assert_contains "Session 1 accepts new input" "$output1_new" "restored-tab-1"
 
-# ---- Phase 7: Single environment — no selection dialog -------------------- #
+# ---- Phase 7: Single workspace — no selection dialog -------------------- #
 
-fr_section "Phase 7: Single environment — direct open (FR-ENV-04)"
+fr_section "Phase 7: Single workspace — direct open (FR-ENV-04)"
 
-# With only one environment ("MyProject"), shellkeep should open it directly
-# without showing the environment selection dialog.
+# With only one workspace ("MyProject"), shellkeep should open it directly
+# without showing the workspace selection dialog.
 env_count=$(echo "$state_content" | grep -c '"windows"' || true)
-assert_num_eq "Single environment in state" "$env_count" 1
-fr_pass "Single environment -> opens directly without selection dialog (FR-ENV-04)"
+assert_num_eq "Single workspace in state" "$env_count" 1
+fr_pass "Single workspace -> opens directly without selection dialog (FR-ENV-04)"
 
 # ---- Phase 8: Lock acquisition for returning user ------------------------- #
 
@@ -289,7 +289,7 @@ final_state=$(fr_ssh_cmd_nocheck "cat '$FR_REMOTE_STATE_DIR/${CLIENT_ID}.json'")
 assert_contains "State file still valid" "$final_state" '"schema_version"'
 
 fr_manual_note "Verify no TOFU dialog appeared"
-fr_manual_note "Verify no environment selection dialog appeared (single env)"
+fr_manual_note "Verify no workspace selection dialog appeared (single workspace)"
 fr_manual_note "Verify tabs appeared with names: 'backend-server' and 'frontend-dev'"
 fr_manual_note "Verify window restored to saved geometry (1280x720 at 100,100)"
 fr_manual_note "Verify tab content shows prior process output"

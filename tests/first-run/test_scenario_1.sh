@@ -12,14 +12,14 @@
 #   - known_hosts: Empty
 #
 # Expected result:
-#   TOFU (host key unknown) -> auth ok via agent -> Default env -> works
+#   TOFU (host key unknown) -> auth ok via agent -> Default workspace -> works
 #
 # Connection flow tested (FR-CONN-01..17):
 #   1. TCP connect succeeds
 #   2. Host key unknown -> TOFU dialog (manual: verify fingerprint shown)
 #   3. After accepting, auth via ssh-agent succeeds
 #   4. tmux detected >= 3.0
-#   5. No prior state -> "Default" environment created (FR-ENV-05)
+#   5. No prior state -> "Default" workspace created (FR-ENV-05)
 #   6. Session creation works
 #
 # MANUAL VERIFICATION REQUIRED:
@@ -165,7 +165,7 @@ else
   fr_fail "tmux version < 3.0 ($tmux_ver)"
 fi
 
-# ---- Phase 5: No prior state — Default environment (FR-ENV-05) ------------ #
+# ---- Phase 5: No prior state — Default workspace (FR-ENV-05) ------------ #
 
 fr_section "Phase 5: First connection — no prior state (FR-ENV-05)"
 
@@ -177,7 +177,7 @@ assert_num_eq "No state files on fresh server" "$state_count" 0
 sessions=$(fr_tmux_list)
 assert_eq "No tmux sessions on fresh server" "$sessions" ""
 
-# Simulate shellkeep creating the default environment.
+# Simulate shellkeep creating the default workspace.
 CLIENT_ID="fr-scenario1"
 ENV_NAME="Default"
 
@@ -186,19 +186,19 @@ fr_ssh_cmd_nocheck "mkdir -p '$FR_REMOTE_STATE_DIR' && cat > '$FR_REMOTE_STATE_D
   \"schema_version\": 1,
   \"last_modified\": \"$(date -u +"%Y-%m-%dT%H:%M:%SZ")\",
   \"client_id\": \"$CLIENT_ID\",
-  \"environments\": {
+  \"workspaces\": {
     \"$ENV_NAME\": {
       \"windows\": []
     }
   },
-  \"last_environment\": \"$ENV_NAME\"
+  \"last_workspace\": \"$ENV_NAME\"
 }
 EOF"
 
 assert_ok "State file created" fr_ssh_cmd_nocheck "test -f '$FR_REMOTE_STATE_DIR/${CLIENT_ID}.json'"
 
 state_content=$(fr_ssh_cmd_nocheck "cat '$FR_REMOTE_STATE_DIR/${CLIENT_ID}.json'")
-assert_contains "State has Default environment" "$state_content" '"Default"'
+assert_contains "State has Default workspace" "$state_content" '"Default"'
 assert_contains "State has schema_version" "$state_content" '"schema_version"'
 
 # ---- Phase 6: Session creation works ------------------------------------- #
@@ -247,7 +247,7 @@ done
 fr_ssh_cmd_nocheck "tmux kill-session -t '$SESSION_NAME'" 2>/dev/null || true
 
 fr_manual_note "Verify connection progress shows all phases: Connecting, Authenticating, Checking tmux, Loading state"
-fr_manual_note "Verify Default environment was created automatically without asking"
+fr_manual_note "Verify Default workspace was created automatically without asking"
 fr_manual_note "Verify no blank screen appeared at any point"
 
 # ---- Summary -------------------------------------------------------------- #

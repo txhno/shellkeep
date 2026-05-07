@@ -132,12 +132,12 @@ mc_lock_force_takeover() {
 
 # ---- Multi-client session helpers ------------------------------------------ #
 
-# Create a set of sessions for a client in a given environment.
-# Usage: mc_create_sessions <client-id> <env-name> <count> <name-prefix>
+# Create a set of sessions for a client in a given workspace.
+# Usage: mc_create_sessions <client-id> <workspace-name> <count> <name-prefix>
 # Outputs session names (one per line) to stdout.
 mc_create_sessions() {
   local client_id="${1:?client-id required}"
-  local env_name="${2:?environment name required}"
+  local env_name="${2:?workspace name required}"
   local count="${3:?count required}"
   local prefix="${4:?name prefix required}"
 
@@ -174,11 +174,11 @@ mc_count_client_sessions() {
 # ---- Multi-client state helpers -------------------------------------------- #
 
 # Generate a minimal valid state JSON for a client with given sessions.
-# Usage: mc_generate_state <client-id> <env-name> <session-names-array>
+# Usage: mc_generate_state <client-id> <workspace-name> <session-names-array>
 # Note: session names must be newline-separated string.
 mc_generate_state() {
   local client_id="${1:?client-id required}"
-  local env_name="${2:?environment name required}"
+  local env_name="${2:?workspace name required}"
   local sessions_str="${3:-}"
 
   local timestamp
@@ -213,7 +213,7 @@ mc_generate_state() {
   "schema_version": 1,
   "last_modified": "${timestamp}",
   "client_id": "${client_id}",
-  "environments": {
+  "workspaces": {
     "${env_name}": {
       "windows": [
         {
@@ -228,7 +228,7 @@ mc_generate_state() {
       ]
     }
   },
-  "last_environment": "${env_name}"
+  "last_workspace": "${env_name}"
 }
 EOF
 }

@@ -64,7 +64,7 @@ Tests (run all if none specified):
   simultaneous   Two client-IDs simultaneously (desktop + laptop)
   conflict       Client-ID conflict detection and force-takeover
   orphan         Orphan lock auto-takeover after kill -9
-  environment    Environment isolation between clients
+  workspace    Workspace isolation between clients
 
 Examples:
   $(basename "$0")                       # Run all tests
@@ -79,7 +79,7 @@ list_tests() {
   echo "  simultaneous  - Two client-IDs (desktop + laptop) with separate sessions, state, locks"
   echo "  conflict      - Client-ID conflict detection with force-takeover"
   echo "  orphan        - Orphan lock auto-takeover (simulated kill -9, heartbeat expiry)"
-  echo "  environment   - Independent environments per client-id"
+  echo "  workspace   - Independent workspaces per client-id"
 }
 
 check_prereqs() {

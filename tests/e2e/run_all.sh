@@ -47,7 +47,7 @@ declare -A SCENARIO_MAP=(
   [reconnection]="test_e2e_reconnection.sh"
   [dead_session]="test_e2e_dead_session.sh"
   [conflict]="test_e2e_conflict.sh"
-  [environments]="test_e2e_environments.sh"
+  [workspaces]="test_e2e_environments.sh"
   [multi_client]="test_e2e_multi_client.sh"
 )
 
@@ -68,7 +68,7 @@ Scenarios (run all if none specified):
   reconnection   Disconnect/reconnect with network interruption
   dead_session   Dead session detection after tmux kill
   conflict       Client-ID conflict with two concurrent connections
-  environments   Multiple environment management
+  workspaces      Multiple workspace management
   multi_client   Multiple client isolation
 
 Examples:
@@ -85,7 +85,7 @@ list_scenarios() {
   echo "  reconnection   - Disconnect/reconnect with network interruption simulation"
   echo "  dead_session   - Dead session detection after external tmux kill"
   echo "  conflict       - Client-ID conflict detection with concurrent connections"
-  echo "  environments   - Multiple environment management and isolation"
+  echo "  workspaces      - Multiple workspace management and isolation"
   echo "  multi_client   - Multiple client isolation with separate state files"
 }
 

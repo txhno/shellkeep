@@ -2,15 +2,15 @@
 # SPDX-FileCopyrightText: 2026 shellkeep contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Multi-Client Test 4: Environment isolation
+# Multi-Client Test 4: Workspace isolation
 #
-# Verifies that each client-id has independent environments:
-#   - "desktop" creates environment "Project" with sessions
-#   - "laptop" connects -> has its own environments, does not see "desktop"'s
+# Verifies that each client-id has independent workspaces:
+#   - "desktop" creates workspace "Project" with sessions
+#   - "laptop" connects -> has its own workspaces, does not see "desktop"'s
 #   - tmux list-sessions shows ALL sessions from both clients on the server
-#   - Environment names are scoped by client-id in session naming
-#   - Each client can have same-named environments without conflict
-#   - Sessions in one client's environment are invisible to the other
+#   - Workspace names are scoped by client-id in session naming
+#   - Each client can have same-named workspaces without conflict
+#   - Sessions in one client's workspace are invisible to the other
 #
 # Requirements tested:
 #   FR-ENV-01, FR-ENV-02, FR-ENV-05, FR-SESSION-04, FR-STATE-01
@@ -31,17 +31,17 @@ e2e_build_image
 mc_register_cleanup
 mc_start_container "enviso"
 
-e2e_section "Test 4: Environment isolation"
+e2e_section "Test 4: Workspace isolation"
 
-# ---- Desktop creates "Project" environment -------------------------------- #
+# ---- Desktop creates "Project" workspace -------------------------------- #
 
-e2e_section "4.1 Desktop creates 'Project' environment (FR-ENV-01)"
+e2e_section "4.1 Desktop creates 'Project' workspace (FR-ENV-01)"
 
 e2e_lock_acquire "$CLIENT_DESKTOP" "desktop-workstation"
 
 ENV_PROJECT="Project"
 
-# Desktop creates sessions in "Project" environment.
+# Desktop creates sessions in "Project" workspace.
 DESK_P1="${CLIENT_DESKTOP}--${ENV_PROJECT}--backend"
 DESK_P2="${CLIENT_DESKTOP}--${ENV_PROJECT}--frontend"
 DESK_P3="${CLIENT_DESKTOP}--${ENV_PROJECT}--database"
@@ -57,7 +57,7 @@ e2e_tmux_set_env "$DESK_P1" "SHELLKEEP_SESSION_UUID" "$DESK_P1_UUID"
 e2e_tmux_set_env "$DESK_P2" "SHELLKEEP_SESSION_UUID" "$DESK_P2_UUID"
 e2e_tmux_set_env "$DESK_P3" "SHELLKEEP_SESSION_UUID" "$DESK_P3_UUID"
 
-# Desktop also has a "Default" environment with one session.
+# Desktop also has a "Default" workspace with one session.
 ENV_DEFAULT="Default"
 DESK_D1="${CLIENT_DESKTOP}--${ENV_DEFAULT}--misc"
 DESK_D1_UUID="d2000001-0001-4001-8001-000000000001"
@@ -68,13 +68,13 @@ for sname in "$DESK_P1" "$DESK_P2" "$DESK_P3" "$DESK_D1"; do
   assert_ok "Desktop session $sname exists" e2e_tmux_has_session "$sname"
 done
 
-# Write desktop state with both environments.
+# Write desktop state with both workspaces.
 DESK_STATE=$(cat <<EOF
 {
   "schema_version": 1,
   "last_modified": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
   "client_id": "${CLIENT_DESKTOP}",
-  "environments": {
+  "workspaces": {
     "${ENV_PROJECT}": {
       "windows": [{
         "id": "w1111111-1111-4111-8111-111111111111",
@@ -102,20 +102,20 @@ DESK_STATE=$(cat <<EOF
       }]
     }
   },
-  "last_environment": "${ENV_PROJECT}"
+  "last_workspace": "${ENV_PROJECT}"
 }
 EOF
 )
 e2e_write_state "$CLIENT_DESKTOP" "$DESK_STATE"
 assert_ok "Desktop state written" e2e_state_exists "$CLIENT_DESKTOP"
 
-# ---- Laptop connects with its own environments --------------------------- #
+# ---- Laptop connects with its own workspaces --------------------------- #
 
-e2e_section "4.2 Laptop has independent environments (FR-ENV-02)"
+e2e_section "4.2 Laptop has independent workspaces (FR-ENV-02)"
 
 e2e_lock_acquire "$CLIENT_LAPTOP" "laptop-portable"
 
-# Laptop creates sessions in its own "Default" environment.
+# Laptop creates sessions in its own "Default" workspace.
 LAP_D1="${CLIENT_LAPTOP}--${ENV_DEFAULT}--terminal"
 LAP_D2="${CLIENT_LAPTOP}--${ENV_DEFAULT}--monitor"
 
@@ -130,13 +130,13 @@ e2e_tmux_set_env "$LAP_D2" "SHELLKEEP_SESSION_UUID" "$LAP_D2_UUID"
 assert_ok "Laptop session 1 exists" e2e_tmux_has_session "$LAP_D1"
 assert_ok "Laptop session 2 exists" e2e_tmux_has_session "$LAP_D2"
 
-# Write laptop state (only has Default environment).
+# Write laptop state (only has Default workspace).
 LAP_STATE=$(cat <<EOF
 {
   "schema_version": 1,
   "last_modified": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
   "client_id": "${CLIENT_LAPTOP}",
-  "environments": {
+  "workspaces": {
     "${ENV_DEFAULT}": {
       "windows": [{
         "id": "w3333333-3333-4333-8333-333333333333",
@@ -151,19 +151,19 @@ LAP_STATE=$(cat <<EOF
       }]
     }
   },
-  "last_environment": "${ENV_DEFAULT}"
+  "last_workspace": "${ENV_DEFAULT}"
 }
 EOF
 )
 e2e_write_state "$CLIENT_LAPTOP" "$LAP_STATE"
 assert_ok "Laptop state written" e2e_state_exists "$CLIENT_LAPTOP"
 
-# ---- Laptop does NOT see desktop's environments in its state -------------- #
+# ---- Laptop does NOT see desktop's workspaces in its state -------------- #
 
-e2e_section "4.3 Laptop state excludes desktop environments"
+e2e_section "4.3 Laptop state excludes desktop workspaces"
 
 lap_state=$(e2e_read_state "$CLIENT_LAPTOP")
-assert_not_contains "Laptop state has no 'Project' env" "$lap_state" "\"${ENV_PROJECT}\""
+assert_not_contains "Laptop state has no .Project. workspace" "$lap_state" "\"${ENV_PROJECT}\""
 assert_not_contains "Laptop state has no desktop sessions" "$lap_state" "${CLIENT_DESKTOP}--"
 assert_not_contains "Laptop state has no desktop UUIDs" "$lap_state" "$DESK_P1_UUID"
 assert_contains "Laptop state has its own sessions" "$lap_state" "${LAP_D1_UUID}"
@@ -201,11 +201,11 @@ assert_contains "Server shows laptop monitor" "$all_sessions" "$LAP_D2"
 assert_contains "Server shows desktop lock" "$all_sessions" "${E2E_LOCK_PREFIX}${CLIENT_DESKTOP}"
 assert_contains "Server shows laptop lock" "$all_sessions" "${E2E_LOCK_PREFIX}${CLIENT_LAPTOP}"
 
-# ---- Same-named environment in different clients -------------------------- #
+# ---- Same-named workspace in different clients -------------------------- #
 
-e2e_section "4.6 Same environment name in different clients (no conflict)"
+e2e_section "4.6 Same workspace name in different clients (no conflict)"
 
-# Both clients have "Default" environment. Sessions are isolated by client-id prefix.
+# Both clients have "Default" workspace. Sessions are isolated by client-id prefix.
 desktop_default=$(e2e_tmux_list | grep "^${CLIENT_DESKTOP}--${ENV_DEFAULT}--" || true)
 laptop_default=$(e2e_tmux_list | grep "^${CLIENT_LAPTOP}--${ENV_DEFAULT}--" || true)
 
@@ -219,12 +219,12 @@ assert_num_eq "Laptop has 2 Default sessions" "$laptop_default_count" 2
 assert_not_contains "Desktop Default has no laptop sessions" "$desktop_default" "$CLIENT_LAPTOP"
 assert_not_contains "Laptop Default has no desktop sessions" "$laptop_default" "$CLIENT_DESKTOP"
 
-# ---- Environment-scoped filtering ----------------------------------------- #
+# ---- Workspace-scoped filtering ----------------------------------------- #
 
-e2e_section "4.7 Client-scoped environment listing"
+e2e_section "4.7 Client-scoped workspace listing"
 
 # Simulate what shellkeep does: list sessions matching client-id prefix,
-# then extract unique environment names from the session naming pattern.
+# then extract unique workspace names from the session naming pattern.
 desktop_envs=$(e2e_tmux_list | grep "^${CLIENT_DESKTOP}--" | \
   grep -v "^${E2E_LOCK_PREFIX}" | \
   sed "s/^${CLIENT_DESKTOP}--//" | cut -d'-' -f1 | sort -u)
@@ -233,15 +233,15 @@ laptop_envs=$(e2e_tmux_list | grep "^${CLIENT_LAPTOP}--" | \
   grep -v "^${E2E_LOCK_PREFIX}" | \
   sed "s/^${CLIENT_LAPTOP}--//" | cut -d'-' -f1 | sort -u)
 
-assert_contains "Desktop sees Project env" "$desktop_envs" "Project"
-assert_contains "Desktop sees Default env" "$desktop_envs" "Default"
+assert_contains "Desktop sees Project workspace" "$desktop_envs" "Project"
+assert_contains "Desktop sees Default workspace" "$desktop_envs" "Default"
 
-assert_contains "Laptop sees Default env" "$laptop_envs" "Default"
-assert_not_contains "Laptop does not see Project env" "$laptop_envs" "Project"
+assert_contains "Laptop sees Default workspace" "$laptop_envs" "Default"
+assert_not_contains "Laptop does not see Project workspace" "$laptop_envs" "Project"
 
-# ---- Interaction isolation within environments ---------------------------- #
+# ---- Interaction isolation within workspaces ---------------------------- #
 
-e2e_section "4.8 Interaction isolation across environments"
+e2e_section "4.8 Interaction isolation across workspaces"
 
 # Send commands to desktop Project sessions and laptop Default sessions.
 e2e_ssh_cmd "tmux send-keys -t '${DESK_P1}' 'echo DESKTOP_PROJECT_BACKEND' Enter"
@@ -257,11 +257,11 @@ assert_not_contains "Desktop Project has no laptop output" "$desk_p1_out" "LAPTO
 assert_contains "Laptop Default has its output" "$lap_d1_out" "LAPTOP_DEFAULT_TERMINAL"
 assert_not_contains "Laptop Default has no desktop output" "$lap_d1_out" "DESKTOP_PROJECT_BACKEND"
 
-# ---- Deleting an environment does not affect other client ----------------- #
+# ---- Deleting a workspace does not affect other client ----------------- #
 
-e2e_section "4.9 Deleting desktop environment does not affect laptop"
+e2e_section "4.9 Deleting desktop workspace does not affect laptop"
 
-# Desktop deletes "Default" environment (kills its sessions).
+# Desktop deletes "Default" workspace (kills its sessions).
 e2e_tmux_kill "$DESK_D1"
 assert_fail "Desktop Default session killed" e2e_tmux_has_session "$DESK_D1"
 
@@ -281,5 +281,5 @@ e2e_lock_release "$CLIENT_LAPTOP"
 
 # ---- Summary ------------------------------------------------------------- #
 
-e2e_section "Test 4 complete: environment isolation"
+e2e_section "Test 4 complete: workspace isolation"
 e2e_summary

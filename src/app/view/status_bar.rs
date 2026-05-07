@@ -46,9 +46,9 @@ impl ShellKeep {
         };
 
         // FR-ENV-01: workspace indicator (hidden when only "default" workspace)
-        // Phase 6: prefer workspace_env from window, fall back to current_workspace
+        // Phase 6: prefer workspace_name from window, fall back to current_workspace
         let env_label = win
-            .workspace_env
+            .workspace_name
             .as_deref()
             .unwrap_or(&self.current_workspace);
         let show_env = !env_label.eq_ignore_ascii_case("default");

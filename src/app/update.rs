@@ -1775,7 +1775,7 @@ impl ShellKeep {
                             server_window_id: win.server_window_id,
                             name: win.name,
                             server_uuid: win.server_uuid,
-                            workspace_env: win.workspace_env,
+                            workspace_name: win.workspace_name,
                             tabs: hidden_tabs,
                         });
                     }
@@ -1960,17 +1960,17 @@ impl ShellKeep {
                     if self.current_workspace == old_name {
                         self.current_workspace = new_name.clone();
                     }
-                    // Update workspace_env in all open windows
+                    // Update workspace_name in all open windows
                     for win in self.windows.values_mut() {
-                        if win.workspace_env.as_deref() == Some(&old_name) {
-                            win.workspace_env = Some(new_name.clone());
+                        if win.workspace_name.as_deref() == Some(&old_name) {
+                            win.workspace_name = Some(new_name.clone());
                             win.update_title();
                         }
                     }
-                    // Update workspace_env in hidden windows
+                    // Update workspace_name in hidden windows
                     for hw in &mut self.hidden_windows {
-                        if hw.workspace_env.as_deref() == Some(&old_name) {
-                            hw.workspace_env = Some(new_name.clone());
+                        if hw.workspace_name.as_deref() == Some(&old_name) {
+                            hw.workspace_name = Some(new_name.clone());
                         }
                     }
                     self.toast = Some((
@@ -2755,9 +2755,9 @@ impl ShellKeep {
                 // FR-TABS-07: new window belongs to the focused window's workspace
                 let ws = self
                     .active_window()
-                    .and_then(|w| w.workspace_env.clone())
+                    .and_then(|w| w.workspace_name.clone())
                     .unwrap_or_else(|| self.current_workspace.clone());
-                new_win.workspace_env = Some(ws);
+                new_win.workspace_name = Some(ws);
                 // Default window name
                 self.window_counter += 1;
                 if let Some(ref conn) = self.current_conn {
@@ -2800,7 +2800,7 @@ impl ShellKeep {
                 let mut new_win = super::AppWindow::new(new_id);
                 new_win.server_window_id = uuid::Uuid::new_v4().to_string();
                 new_win.server_uuid = Some(server_uuid);
-                new_win.workspace_env = Some(env);
+                new_win.workspace_name = Some(env);
                 self.window_counter += 1;
                 if let Some(ref conn) = self.current_conn {
                     new_win.name = format!(
@@ -2838,7 +2838,7 @@ impl ShellKeep {
                     .filter(|(_, w)| {
                         w.kind == super::WindowKind::Session
                             && w.server_uuid.as_deref() == Some(server_uuid.as_str())
-                            && w.workspace_env.as_deref() == Some(env.as_str())
+                            && w.workspace_name.as_deref() == Some(env.as_str())
                     })
                     .map(|(id, _)| *id)
                     .collect();
@@ -3250,7 +3250,7 @@ impl ShellKeep {
                             let mut session_win = super::AppWindow::new(win_id);
                             session_win.server_window_id = swid.clone();
                             session_win.server_uuid = server_uuid.clone();
-                            session_win.workspace_env = Some(self.current_workspace.clone());
+                            session_win.workspace_name = Some(self.current_workspace.clone());
                             self.window_counter += 1;
                             session_win.name =
                                 format!("{} - Window {}", label, self.window_counter);
@@ -3748,7 +3748,7 @@ impl ShellKeep {
                 let mut to_restore = Vec::new();
                 let mut kept = Vec::new();
                 for hw in self.hidden_windows.drain(..) {
-                    if hw.workspace_env.as_deref() == Some(env.as_str()) {
+                    if hw.workspace_name.as_deref() == Some(env.as_str()) {
                         to_restore.push(hw);
                     } else {
                         kept.push(hw);
@@ -3791,7 +3791,7 @@ impl ShellKeep {
                     new_win.server_window_id = hw.server_window_id;
                     new_win.name = hw.name;
                     new_win.server_uuid = hw.server_uuid;
-                    new_win.workspace_env = hw.workspace_env;
+                    new_win.workspace_name = hw.workspace_name;
                     if let Some(geo) = geo {
                         new_win.window_width = geo.width;
                         new_win.window_height = geo.height;

@@ -326,19 +326,19 @@ impl ShellKeep {
             } else if is_connected {
                 // Show workspace sub-cards for each workspace
                 let envs = self.server_workspaces(&uuid);
-                for env in &envs {
+                for workspace in &envs {
                     let visible_count = self
                         .windows
                         .values()
                         .filter(|w| {
                             w.kind == crate::app::WindowKind::Session
-                                && w.workspace_env.as_deref() == Some(env.as_str())
+                                && w.workspace_name.as_deref() == Some(workspace.as_str())
                         })
                         .count();
                     let hidden_win_count = self
                         .hidden_windows
                         .iter()
-                        .filter(|hw| hw.workspace_env.as_deref() == Some(env.as_str()))
+                        .filter(|hw| hw.workspace_name.as_deref() == Some(workspace.as_str()))
                         .count();
 
                     let visible_text = format!(
@@ -347,16 +347,16 @@ impl ShellKeep {
                     );
 
                     let uuid_focus = uuid.clone();
-                    let env_focus = env.clone();
+                    let env_focus = workspace.clone();
                     let uuid_new_win = uuid.clone();
-                    let env_new_win = env.clone();
+                    let env_new_win = workspace.clone();
                     let uuid_rename = uuid.clone();
-                    let env_rename = env.clone();
+                    let env_rename = workspace.clone();
                     let uuid_delete = uuid.clone();
-                    let env_delete = env.clone();
+                    let env_delete = workspace.clone();
 
                     let mut info_col = column![
-                        text(env.clone()).size(12).color(text_color),
+                        text(workspace.clone()).size(12).color(text_color),
                         button(text(visible_text).size(10).color(label_color))
                             .on_press(Message::FocusWorkspaceWindows(uuid_focus, env_focus,))
                             .padding(0)
@@ -370,7 +370,7 @@ impl ShellKeep {
                             "{hidden_win_count} hidden window{}",
                             if hidden_win_count == 1 { "" } else { "s" }
                         );
-                        let env_restore = env.clone();
+                        let env_restore = workspace.clone();
                         info_col = info_col.push(
                             button(
                                 text(hidden_text)
@@ -629,14 +629,16 @@ impl ShellKeep {
             .interaction(iced::mouse::Interaction::Idle);
             stack![control_content, scrim, center(dialog)].into()
         } else if self.dialogs.show_workspace_rename.is_some() {
-            let env = self
+            let workspace = self
                 .dialogs
                 .show_workspace_rename
                 .as_ref()
                 .map(|(_, e)| e.clone())
                 .unwrap_or_default();
-            let dialog = self
-                .view_workspace_rename_dialog(&env, &self.dialogs.workspace_rename_input.clone());
+            let dialog = self.view_workspace_rename_dialog(
+                &workspace,
+                &self.dialogs.workspace_rename_input.clone(),
+            );
             let scrim = mouse_area(
                 container(Space::new().width(Length::Fill).height(Length::Fill))
                     .width(Length::Fill)
@@ -647,13 +649,13 @@ impl ShellKeep {
             .interaction(iced::mouse::Interaction::Idle);
             stack![control_content, scrim, center(dialog)].into()
         } else if self.dialogs.show_workspace_delete.is_some() {
-            let env = self
+            let workspace = self
                 .dialogs
                 .show_workspace_delete
                 .as_ref()
                 .map(|(_, e)| e.clone())
                 .unwrap_or_default();
-            let dialog = self.view_workspace_delete_dialog(&env);
+            let dialog = self.view_workspace_delete_dialog(&workspace);
             let scrim = mouse_area(
                 container(Space::new().width(Length::Fill).height(Length::Fill))
                     .width(Length::Fill)
@@ -865,14 +867,14 @@ impl ShellKeep {
     }
 
     /// Phase 6: rename workspace dialog.
-    fn view_workspace_rename_dialog(&self, env: &str, input: &str) -> Element<'_, Message> {
+    fn view_workspace_rename_dialog(&self, workspace: &str, input: &str) -> Element<'_, Message> {
         use iced::widget::container;
         container(
             column![
                 text("Rename workspace")
                     .size(18)
                     .color(Color::from_rgb8(0xcd, 0xd6, 0xf4)),
-                text(format!("Renaming \"{env}\""))
+                text(format!("Renaming \"{workspace}\""))
                     .size(13)
                     .color(Color::from_rgb8(0xa6, 0xad, 0xc8)),
                 text_input("New name", input)
@@ -904,7 +906,7 @@ impl ShellKeep {
     }
 
     /// Phase 6: remove workspace confirmation dialog.
-    fn view_workspace_delete_dialog(&self, env: &str) -> Element<'_, Message> {
+    fn view_workspace_delete_dialog(&self, workspace: &str) -> Element<'_, Message> {
         use iced::widget::container;
         let is_last = self.dialogs.workspace_list.len() <= 1;
 
@@ -916,7 +918,7 @@ impl ShellKeep {
                         .size(18)
                         .color(Color::from_rgb8(0xcd, 0xd6, 0xf4)),
                     text(format!(
-                        "\"{env}\" is the only workspace on this server."
+                        "\"{workspace}\" is the only workspace on this server."
                     ))
                     .size(13)
                     .color(Color::from_rgb8(0xa6, 0xad, 0xc8)),
@@ -956,7 +958,7 @@ impl ShellKeep {
                     text("Remove workspace?")
                         .size(18)
                         .color(Color::from_rgb8(0xcd, 0xd6, 0xf4)),
-                    text(format!("Remove workspace \"{env}\"?"))
+                    text(format!("Remove workspace \"{workspace}\"?"))
                         .size(13)
                         .color(Color::from_rgb8(0xa6, 0xad, 0xc8)),
                     text("All sessions will be terminated and windows closed.")

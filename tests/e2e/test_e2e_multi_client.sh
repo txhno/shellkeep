@@ -127,7 +127,7 @@ DESKTOP_STATE=$(cat <<EOF
   "schema_version": 1,
   "last_modified": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
   "client_id": "$CLIENT_DESKTOP",
-  "environments": {
+  "workspaces": {
     "$ENV_NAME": {
       "windows": [
         {
@@ -160,7 +160,7 @@ DESKTOP_STATE=$(cat <<EOF
       ]
     }
   },
-  "last_environment": "$ENV_NAME"
+  "last_workspace": "$ENV_NAME"
 }
 EOF
 )
@@ -170,7 +170,7 @@ LAPTOP_STATE=$(cat <<EOF
   "schema_version": 1,
   "last_modified": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
   "client_id": "$CLIENT_LAPTOP",
-  "environments": {
+  "workspaces": {
     "$ENV_NAME": {
       "windows": [
         {
@@ -197,7 +197,7 @@ LAPTOP_STATE=$(cat <<EOF
       ]
     }
   },
-  "last_environment": "$ENV_NAME"
+  "last_workspace": "$ENV_NAME"
 }
 EOF
 )
@@ -286,7 +286,7 @@ UPDATED_DESKTOP=$(cat <<EOF
   "schema_version": 1,
   "last_modified": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
   "client_id": "$CLIENT_DESKTOP",
-  "environments": {
+  "workspaces": {
     "$ENV_NAME": {
       "windows": [
         {
@@ -313,7 +313,7 @@ UPDATED_DESKTOP=$(cat <<EOF
       ]
     }
   },
-  "last_environment": "$ENV_NAME"
+  "last_workspace": "$ENV_NAME"
 }
 EOF
 )
